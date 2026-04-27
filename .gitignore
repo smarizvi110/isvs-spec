@@ -1,0 +1,26 @@
+# LaTeX intermediate files
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.toc
+*.lof
+*.lot
+*.nav
+*.snm
+*.vrb
+*.run.xml
+*.bcf
+*.bbl
+*.blg
+
+# Build directory for latexmk intermediates
+build/
+.build/
+
+# Old files
+*.old
+old/
+.old/

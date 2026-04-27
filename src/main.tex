@@ -1,0 +1,535 @@
+%!LW recipe=latexmk (xelatex+biber via .latexmkrc)
+\documentclass[11pt, a4paper]{article}
+
+\usepackage{unicode-math}
+\newcommand{\arcosh}{\operatorname{arcosh}} % Hyperbolic arc cosine
+
+% Set NewComputerModern for both text and math
+\usepackage{newcomputermodern}
+
+\usepackage[margin=1in]{geometry} % Professional standard margins
+\usepackage{microtype} % Enhances typographic spacing and kerning
+\microtypesetup{protrusion=true, nopatch=footnote}
+\usepackage{titlesec} % Clean control over section formatting
+\usepackage{enumitem} % Essential for the dense, nested lists in your spec
+\usepackage{booktabs} % For high-quality tables (if needed later)
+\usepackage{caption} % Better figure/table captions
+
+% Title Formatting
+\titleformat{\section}{\Large\bfseries}{\thesection.}{1em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{1em}{}
+
+% Custom Math Commands
+\newcommand{\abs}[1]{\left\lvert#1\right\rvert}
+\newcommand{\norm}[1]{\left\lVert#1\right\rVert}
+\newcommand{\vect}[1]{\symbfit{#1}}
+
+% Referencing
+\usepackage{hyperref}
+\usepackage[
+    backend=biber,
+    style=numeric,
+    sorting=none
+]{biblatex}
+\addbibresource{refs.bib}
+
+\hypersetup{
+    hidelinks,
+    pdftitle={ISVS: A Proposed Architecture and Research Roadmap for Non-Linear Media Navigation},
+    pdfauthor={Syed Muhammad Aqdas Rizvi},
+    bookmarksnumbered=true
+}
+
+\usepackage[noabbrev, capitalize]{cleveref} % Smart cross-referencing (must be loaded last)
+
+\begin{document}
+
+% --- TITLE BLOCK ---
+\title{\textbf{ISVS: A Proposed Architecture and Research Roadmap for Non-Linear Media Navigation}}
+\author{Syed Muhammad Aqdas Rizvi}
+\date{Date: DD MM, 2026}
+\maketitle
+
+% --- MAIN CONTENT ---
+
+\begin{abstract}
+This specification introduces Interactive Semantic Video Seeking (ISVS), an agentic non-linear navigation framework that treats media retrieval as probabilistic search over a semantic graph rather than scalar movement on a chronological timeline. The system combines low-latency client-side bitstream analysis, edge-side lightweight inference, and asynchronous server-side multimodal indexing to decouple semantic navigation from strict chronological constraints. ISVS integrates robust normalization, gated multimodal fusion, sequential state estimation, and feedback-driven traversal updates to improve intent alignment during seeking. The architecture also addresses practical deployment constraints including variable frame rates, live-stream topology growth, resource arbitration, spoiler-safe traversal, and privacy-preserving interaction logging.
+\end{abstract}
+
+\section*{List of Abbreviations}
+\begin{itemize}[noitemsep, label={}]
+    \item \textbf{DAG:} Directed Acyclic Graph
+    \item \textbf{ESS:} Effective Sample Size
+    \item \textbf{HGNN:} Hyperbolic Graph Neural Network
+    \item \textbf{LDP:} Local Differential Privacy
+    \item \textbf{MAD:} Median Absolute Deviation
+    \item \textbf{MCTS:} Monte Carlo Tree Search
+    \item \textbf{MEC:} Mobile Edge Computing
+    \item \textbf{MMS:} Mean-Max Similarity
+    \item \textbf{MV:} Motion Vector
+    \item \textbf{NAL:} Network Abstraction Layer
+    \item \textbf{NSD:} Necessary Sampling Density
+    \item \textbf{POMDP:} Partially Observable Markov Decision Process
+    \item \textbf{PTS:} Presentation Timestamp
+    \item \textbf{QP:} Quantization Parameter
+    \item \textbf{SVLM:} Small Vision-Language Model
+    \item \textbf{TTC:} Time-to-Content
+    \item \textbf{VFR:} Variable Frame Rate
+\end{itemize}
+
+\section{Research Objectives}
+To convert the full ISVS architecture into a thesis-feasible agenda, this work is structured around three testable research questions:
+
+\begin{itemize}[noitemsep]
+    \item \textbf{RQ1 (Systems/Networking):} How can cloud compute overhead be reduced by proxying deep semantic video features through zero-decode bitstream analysis and MEC-based sub-4-bit SVLM quantization?
+    \item \textbf{RQ2 (AI/ML):} How does embedding hierarchical video relationships in a Riemannian hyperbolic manifold reduce distortion relative to Euclidean multimodal retrieval baselines?
+    \item \textbf{RQ3 (HCI/Algorithms):} Can Time-to-Content (TTC) in unstructured media be reduced by modeling seeking as a POMDP and optimizing interaction via MCTS-driven active suggestions?
+\end{itemize}
+
+These objectives align with current regional priorities including cloud-edge-device collaboration, agentic systems, Green AI efficiency, and 5G/6G edge intelligence deployment.
+
+\section{Introduction}
+Standard video navigation interfaces rely on a linear scalar model, mapping spatial displacement on a timeline directly to temporal displacement in the media ($t \to t+\Delta$). This assumes that the semantic utility of video data correlates linearly with chronological order. However, video data is semantically semi-structured, containing local monotonic sequences (narrative continuity) and global non-monotonic clusters (thematic recurrence).
+
+This document proposes an agentic framework that redefines video navigation as a probabilistic vector search over a topological graph. By combining client-side bitstream analysis with server-side semantic indexing, the system decouples chronological time from semantic relevance. The architecture employs robust statistical normalization, sequential state estimation, and active relevance feedback to allow users to navigate large-scale media archives based on intent rather than linear temporal scanning \parencite{reddy2025videocolbertcontextualizedlateinteraction,particlefilters,rocchio}.
+
+In summary, the primary contributions of this proposal are:
+\begin{itemize}[noitemsep]
+    \item \textbf{Tri-Tiered Edge-Cloud Collaborative Architecture:} A bandwidth-aware pipeline that shifts compute-heavy pixel decoding to low-latency bitstream analysis at the client edge.
+    \item \textbf{Riemannian Semantic Topology:} Replacing Euclidean retrieval with Hyperbolic Graph Neural Networks (HGNNs) to preserve hierarchical video structure with lower geometric distortion.
+    \item \textbf{POMDP-Driven Active Navigation:} The formulation of video seeking as a Partially Observable Markov Decision Process, utilizing MCTS to actively minimize user "Time-to-Content".
+\end{itemize}
+
+\section{System Architecture: Hierarchical Processing}
+The architecture is partitioned into hierarchical processing levels to satisfy latency and compute constraints across client edge and server backend environments.
+
+\subsection{Level 1: Client-Side Bitstream Analysis}
+This layer operates within the client environment (browser or native application) with a strict latency constraint ($< 50\text{ms}$). It avoids computationally expensive pixel reconstruction by operating directly on the encoded bitstream.
+
+\begin{itemize}
+    \item \textbf{Mechanism:} The system parses the Network Abstraction Layer (NAL) units of the video container (e.g., H.264, AV1).
+    \item \textbf{Feature Extraction:}
+    \begin{itemize}
+        \item \textbf{Kinetic Energy ($E_k$):} Derived from the magnitude of Motion Vectors (MVs) found in predicted frames (P-frames and B-frames). High aggregate magnitude correlates with high visual activity.
+        \item \textbf{Visual Entropy ($H_v$):} Approximated via the ratio of Bitrate to the Quantization Parameter (QP). High bitrate allocation at a fixed QP indicates high textural complexity.
+        \item \textbf{Shot Segmentation:} Detected via identifying instantaneous spikes in I-Frame insertion frequency, denoting hard cuts or scene transitions.
+        \item \textbf{DRM Fallback via Manifest and BIF Parsing:} Client-side pixel extraction is blocked by Encrypted Media Extensions (EME). For DRM-protected streams, Level 1 bypasses the media pipeline entirely. It extracts visual entropy proxies by fetching the streaming provider's unencrypted \textbf{Base Index Frame (BIF)} tracks or sprite sheets (commonly used for UI seek-scrubbing). Kinetic energy ($E_k$) is approximated by parsing the byte-size variability of the encrypted video segments listed in the DASH/HLS manifest, under the assumption that Variable Bitrate (VBR) encoding allocates larger segment sizes to high-motion sequences.
+    \end{itemize}
+\end{itemize}
+
+\subsection{Level 2: Edge-Based Inference}
+To minimize 5G/6G network backhaul and leverage Mobile Edge Computing (MEC) capabilities, this layer executes quantized inference directly within the client's constrained hardware environment (e.g., Browser Sandbox or Mobile OS Container), bridging the gap between raw signal extraction and deep indexing.
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Latency constraint:} $100\text{ms} - 500\text{ms}$.
+    \item \textbf{Mechanism:} Execution of Small Vision-Language Models (SVLMs) on keyframes triggered by Level 1 variance thresholds.
+    \item \textbf{Models \& Quantization:} This tier implements open-weight Small Vision-Language Models (SVLMs, e.g., Qwen3.5 2B) \parencite{qwen35}. To satisfy edge memory budgets, models MUST undergo \textit{Salience-Driven Mixed-Precision Quantization} at an average precision below 4 bits (nominally 2 bits) \parencite{huang2025slimllmsaliencedrivenmixedprecisionquantization,yan2026d2quantaccuratelowbitposttraining}. This constrains memory footprint while retaining threshold accuracy for intent estimation and interactive routing.
+\end{itemize}
+
+\subsection{Level 3: Server-Side Semantic Indexing}
+This layer handles high-dimensional, long-context embedding and temporal modeling. It is triggered asynchronously based on access-frequency thresholds (Zipfian distribution logic).
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Mechanism:} Asynchronous batch processing on accelerator clusters.
+    \item \textbf{Models \& The Two-Stage Pipeline:}
+    \begin{itemize}
+        \item \textbf{Stage 1: Coarse Graph Construction (Dual-Tower):} To construct the Semantic Graph ($G$) across millions of nodes, ISVS uses a Dual-Tower multimodal embedding model (e.g., Qwen3-VL-Embedding \parencite{li2026qwen3vlembeddingqwen3vlrerankerunifiedframework}). This projects audio, video, and text into a unified representation space, enabling low-latency Approximate Nearest Neighbor (ANN) indexing using Faiss to establish the Semantic Edges ($E_s$).
+        \item \textbf{Stage 2: Fine-Grained Observation (Single-Tower/Late Interaction):} For real-time user queries and Particle Filter observation updates, ISVS switches to a Contextualized Late-Interaction architecture (e.g., Video-ColBERT). Instead of relying on a single pooled vector, this preserves token-level granularity across both spatial and temporal dimensions, calculating precise semantic alignment only for the subgraph currently being traversed.
+        \item \textbf{Text Refinement and Alignment (TRA):} Temporal action localization is point-supervised. System-generated textual descriptions are iteratively refined against visual signals, integrating query semantics directly into the boundary scoring function.
+    \end{itemize}
+\end{itemize}
+
+\section{Data Structure: The Topological Semantic Graph}
+The linear array of video frames $V$ is mapped to a Directed Acyclic Graph (DAG) $G = (N, E)$.
+
+\subsection{Node Definition}
+Nodes $N$ represent micro-segments of media ($2\text{s}-5\text{s}$). To account for Variable Frame Rate (VFR) sources, nodes are indexed strictly by \textbf{Presentation Timestamp (PTS)} in the nanosecond domain, rather than frame count.
+
+\subsection{Edge Definition: Hyperbolic Topology}
+Video data intrinsically exhibits hierarchical, scale-free structures (e.g., Scene $\rightarrow$ Event $\rightarrow$ Sub-event $\rightarrow$ Frame). Embedding such relationships in Euclidean space induces severe geometric distortion. ISVS resolves this by mapping the graph onto a Riemannian manifold with constant negative curvature \parencite{NEURIPS2019_0415740e}.
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Temporal Edges ($E_t$):} Directed edges $n_t \to n_{t+1}$ representing the deterministic flow of playback.
+    \item \textbf{Semantic Edges ($E_s$):} Undirected edges connecting disjoint nodes $n_i, n_j$ evaluated within a \textbf{Poincar\'{e} ball} model ($\mathbb{B}^d$). The exponential volume growth of hyperbolic space natively accommodates the branching factor of hierarchical video semantics, yielding higher-fidelity relational structures at lower dimensionalities.
+\end{itemize}
+
+\subsection{Dynamic Topology for Unbounded Streams}
+For live media (where duration $T \to \infty$):
+
+\begin{itemize}
+    \item \textbf{Ring Buffering:} Level 1 maintains a sliding window of raw signal data in volatile memory.
+    \item \textbf{Micro-Batch Indexing:} Level 3 processes incoming stream chunks in fixed-time batches, appending nodes to the DAG in real-time.
+\end{itemize}
+
+\section{Mathematical Framework}
+To ensure system reliability across diverse media types, heuristic thresholds are replaced with robust statistical estimators.
+
+\subsection{Robust Feature Normalization}
+Video feature distributions are non-stationary and heavy-tailed. Standard normalization (Z-score) is susceptible to outliers. The system employs the \textbf{Median Absolute Deviation (MAD)} over a sliding window $W$:
+
+\begin{equation}
+\label{eq:mad}
+\text{MAD}_W = \text{median}(\abs{X_i - \text{median}(W)})
+\end{equation}
+
+The robust Z-score calculation is:
+
+\begin{equation} \label{eq:zrobust}
+Z_{\text{robust}}(t) = \frac{X_t - \text{median}(W)}{k \cdot \text{MAD}_W}
+\end{equation}
+
+The constant $k \approx 1.4826$ is the reciprocal of the third quartile of the standard normal distribution $\left(1 / \Phi^{-1}(0.75)\right)$. It scales the estimator to be asymptotically consistent with the standard deviation of a normal distribution, allowing for the detection of local saliency relative to the immediate context.
+
+\subsection{Adaptive Compute Allocation via Necessary Sampling Density (NSD)}
+Historically, systems fused modalities using heuristic entropy gates. ISVS formalizes multimodal compute allocation using the \textbf{Necessary Sampling Density (NSD)} metric, which determines the minimum temporal sampling rate $\rho$ required to resolve a semantic query \parencite{qu2025doesvisionlanguagemodellost}.
+
+\begin{equation} \label{eq:nsd}
+\text{NSD}(q) = \min_{\rho} \rho \quad \text{s.t.} \quad \mathcal{A}(q, \rho) \ge \tau
+\end{equation}
+
+where $\mathcal{A}$ is the task-specific accuracy threshold $\tau$. The client predicts the relative NSD for the visual and acoustic streams based on initial Level 1 heuristics. If the visual NSD is predicted to be high (e.g., a highly dynamic action sequence), compute tokens are aggressively allocated to visual frame sampling. If visual NSD is minimal (e.g., a static presentation), resources are dynamically routed to acoustic processing, enabling task-driven, content-adaptive feature extraction.
+
+\subsection{Sequential State Estimation}
+User intent is modeled as a hidden state within a dynamic system, estimated using a \textbf{Particle Filter (Sequential Monte Carlo)} \parencite{particlefilters}.
+
+\begin{itemize}
+    \item \textbf{State:} A set of $N$ particles $\{x^{(i)}\}$ representing hypothetical target timestamps on the timeline.
+    \item \textbf{Update:} Upon an observation (Query or Seek action), particles are re-weighted based on the likelihood of the observation given the content at the particle's location:
+    \begin{equation}
+    \label{eq:particle-weight-update}
+    w_t^{(i)} \propto P(\text{Query} \mid \text{Content}(x_t^{(i)}))
+    \end{equation}
+    \item \textbf{Resampling:} Particles concentrate in high-probability regions. This allows the system to maintain multiple simultaneous hypotheses regarding the user's target until sufficient evidence prompts convergence.
+\end{itemize}
+
+\section{Algorithmic Logic}
+
+\subsection{Graph Traversal: Active Planning via MCTS}
+Rather than passively projecting relevance, ISVS operates as an active agent solving a \textbf{Partially Observable Markov Decision Process (POMDP)}. The system must plan its navigational suggestions to minimize the user's ``Time-to-Content.''
+
+To navigate the hyperbolic semantic graph, ISVS employs \textbf{Monte Carlo Tree Search (MCTS)}.
+\begin{itemize}[noitemsep]
+    \item \textbf{State Representation:} The belief state of the user's intent, maintained by the Particle Filter.
+    \item \textbf{Action Space:} The set of candidate nodes (timestamps) presented to the user via the UI.
+    \item \textbf{Reward Function:} Maximizing Information Gain (reducing the entropy of the belief state) while penalizing traversal costs. Crucially, transitions that violate narrative causality (see \hyperref[app:spoiler-guard-protocol]{Appendix~\ref*{app:spoiler-guard-protocol}}) carry a reward of $-\infty$, strictly preventing MCTS from exploring spoiler pathways.
+\end{itemize}
+This transforms the seek bar into a proactive exploration system, deliberately surfacing ``Wildcard'' nodes that optimally bisect the hypothesis space.
+
+Node selection during the MCTS expansion phase is governed by a modified \textbf{Hyperbolic Upper Confidence Bound applied to Trees (UCT)} formula. The algorithm selects the candidate node $j$ that maximizes:
+
+\begin{equation} \label{eq:mcts_uct}
+\text{UCT}(j) = \frac{R_j}{N_j} + c \sqrt{\frac{\ln N_p}{N_j}} - \lambda \cdot d_{\mathbb{B}^d}(n_{\text{curr}}, n_j)
+\end{equation}
+
+Where $R_j$ is the accumulated reward, $N_j$ is the visit count of node $j$, $N_p$ is the parent visit count, $c$ is the exploration constant, and $d_{\mathbb{B}^d}$ is the hyperbolic geodesic distance (Equation~\ref{eq:poincare}). During the MCTS simulation rollout, the simulated reward is defined as the expected reduction in the Shannon entropy of the Particle Filter belief state:
+
+\begin{equation} \label{eq:mcts_reward}
+R_j = H(\text{State}_{t}) - \mathbb{E}[H(\text{State}_{t+1} \mid \text{Action}=j)]
+\end{equation}
+
+To ensure real-time responsiveness ($< 50\text{ms}$ action selection), the MCTS rollout phase is strictly bounded to a temporal depth $d_{\max}$, beyond which the remaining hypothesis entropy is approximated via a lightweight heuristic value function.
+
+This forces the tree search to discover ``Wildcard'' nodes that optimally bisect the remaining hypothesis space. For any unvisited candidate node where \( N_j = 0 \), the UCT value is defined as \( \infty \), ensuring that the traversal algorithm exhaustively samples the immediate action space before deepening the search tree. The penalty term $\lambda$ ensures the system prefers semantically proximal suggestions unless the exploration bound strictly dictates a ``Wildcard'' jump.
+
+\subsection{Active Relevance Feedback: Differential Backtracking}
+When a user rejects a suggested segment (False Positive), the system utilizes \textbf{Rocchio's Algorithm on the Stage 1 pooled macro-embeddings} to escape the local semantic neighborhood \parencite{rocchio}. The coarse query vector $\vect{Q}$ is updated, while the Stage 2 late-interaction query tokens remain unmodified for micro-level scoring.
+
+\begin{equation} \label{eq:rocchio}
+\vect{Q}_{\text{new}} = \alpha \vect{Q}_0 - \beta \frac{\vect{D}_{\text{rej}}}{\norm{\vect{D}_{\text{rej}}}}
+\end{equation}
+
+where $\vect{D}_{\text{rej}}$ is the vector of the rejected segment, $\alpha$ is the original query retention weight (typically $\alpha=1$), and $\beta$ is the negative feedback penalty.
+
+\begin{itemize}
+    \item \textbf{Orthogonal Constraint:} To avoid suggesting segments that are distinct in vector space but compositionally identical, the system filters candidates using the \textbf{Jaccard Index} of their semantic labels.
+    \begin{equation} \label{eq:jaccard}
+    \text{Valid}(C) \iff \frac{\abs{\text{Tags}_{\text{rej}} \cap \text{Tags}_{\text{cand}}}}{\abs{\text{Tags}_{\text{rej}} \cup \text{Tags}_{\text{cand}}}} < \tau_{\text{Jaccard}}
+    \end{equation}
+    where $\tau_{\text{Jaccard}}$ is the semantic-overlap rejection threshold.
+\end{itemize}
+
+\subsection{Topology Constraints: Dependency Sorting}
+For narrative content, the system identifies causal dependencies (e.g., Event A must precede Event B). A \textbf{Dependency Graph} is constructed. The traversal algorithm enforces a topological sort, disabling semantic edges that would violate narrative causality (spoiler prevention) unless the antecedent node has been visited.
+
+\section{Operational Workflow}
+
+\subsection{Initialization \& Visualization}
+Upon media load, Level 1 processing generates a \textbf{Density Map} overlaid on the timeline. This visualization encodes the dominant modality (via color) and saliency intensity (via height), providing the user with an immediate topology of the media's structure.
+
+\subsection{Projection \& Prediction}
+User input (text query or hover interaction) is projected into the joint embedding space. The Particle Filter estimates the target distribution \parencite{particlefilters}. A visual indicator (``Ghost Cursor'') displays the Maximum A Posteriori (MAP) estimate on the timeline, bridging the gulf of evaluation between system state and user expectation.
+
+\subsection{Interaction Physics}
+Upon seeking:
+
+\begin{itemize}
+    \item \textbf{High Coherence Regions:} The playback head aligns to the nearest shot boundary or audio zero-crossing to ensure clean entry.
+    \item \textbf{Low Coherence Regions:} The playback head aligns to the point of maximum feature magnitude (peak saliency).
+\end{itemize}
+
+\subsection{Correction Loop}
+If the user abandons a segment within a short dwell time threshold ($< 2\text{s}$):
+
+\begin{enumerate}
+    \item The system registers a negative label for the cluster.
+    \item The Residual Exclusion Mask (Differential Backtracking) is applied to the graph \parencite{rocchio}.
+    \item The interface highlights an alternative candidate from the Stratified Beam Search (the ``Wildcard'').
+\end{enumerate}
+
+\section{Systems Engineering \& Resilience}
+
+\subsection{Network Partition Handling (Dead Reckoning)}
+In the event of server connection failure, the client falls back to \textbf{Dead Reckoning}. The system extrapolates search relevance using only Level 1 metadata (Motion Vectors and Audio Energy). The interface visually desaturates to indicate the degradation in confidence.
+
+\subsection{Variable Frame Rate Synchronization}
+To accommodate VFR sources, all data fusion and graph indexing occur strictly in the nanosecond time domain using Presentation Timestamps (PTS). Feature vectors from audio and video are aligned via nearest-neighbor interpolation (or Spherical Linear Interpolation for dense latent features) on the PTS timeline, consistent with long-video sampling considerations \parencite{qu2025doesvisionlanguagemodellost}.
+
+\section{Human-Computer Interaction \& Accessibility}
+
+\subsection{Sonification}
+For non-visual navigation, the system maps data variance to audio.
+
+\begin{itemize}
+    \item \textbf{Pulse Rate:} Mapped to Local Coherence (feature density).
+    \item \textbf{Pitch:} Mapped to Semantic Relevance (query similarity).
+    \item \textbf{Haptic Feedback:} Actuation intensity is proportional to the Robust Z-Score ($Z_{\text{robust}}$) of the current timestamp, allowing users to ``feel'' the content topology.
+\end{itemize}
+
+\subsection{Dynamic Level of Detail (LOD)}
+To manage cognitive load, the visual representation of search results adapts based on zoom level and query-conditioned semantic granularity \parencite{reddy2025videocolbertcontextualizedlateinteraction}.
+
+\begin{itemize}
+    \item \textbf{Macro View:} Displays global cluster centers.
+    \item \textbf{Meso View:} Displays section subdivisions.
+    \item \textbf{Micro View:} Displays discrete atomic events.
+\end{itemize}
+
+\section{Security \& Privacy}
+
+\subsection{Local Differential Privacy}
+To protect user intent during heatmap generation, seek timestamps are perturbed via the Laplace Mechanism before transmission. This ensures that aggregate usage patterns remain statistically significant while individual search trajectories are mathematically deniable. The precise sensitivity bounds and privacy budget formulations are detailed in \hyperref[app:ldp]{Appendix~\ref*{app:ldp}}.
+
+\subsection{Adversarial Input Filtering}
+\begin{itemize}
+    \item \textbf{Retention Gating:} Interaction data is weighted by post-seek retention duration. Short-duration interactions are treated as noise or adversarial input and are filtered from the aggregate prior.
+    \item \textbf{Query Sanitization:} Textual inputs are immediately projected into vector space, preventing prompt injection attacks against backend inference models.
+\end{itemize}
+
+\section{Proposed Evaluation Methodology}
+To rigorously validate the ISVS protocol, future empirical evaluations will utilize a heterogeneous hardware-software testbed encompassing diverse mobile edge devices (e.g., ARM-based NPUs, Snapdragon Hexagon) and cloud-scale accelerators (e.g., Nvidia H100, Huawei Ascend 910B) via hardware-agnostic runtimes.
+
+While the ISVS architecture defines a global cloud-edge system, the thesis implementation scope is a scaled prototype. Initial phases isolate Level 1 and Level 1.5 components (Bitstream Analysis and Edge Inference) to validate bandwidth reduction and energy metrics on LSDBench, then progressively expand to hyperbolic graph traversal and active planning logic.
+
+\begin{itemize}
+    \item \textbf{Datasets:} Benchmarking will be conducted on long-form, high-NSD datasets such as \textbf{LSDBench} (Long Semantic Video) and \textbf{Ego4D} (unstructured egocentric video).
+    \item \textbf{Systems \& Energy Metrics:} Edge-to-Cloud latency (ms), client-side memory footprint (MB), network bandwidth reduction (\%), and Edge NPU energy consumption (Joules/query) to quantify the battery preservation of Level 1 bitstream proxying.
+    \item \textbf{Evaluation Baselines:} ISVS performance will be benchmarked against standard linear chronological scrubbing, zero-shot bi-encoder retrieval (baseline CLIP), and static point-supervised temporal action localization frameworks (ActionFormer standalone \parencite{zhang2022actionformerlocalizingmomentsactions}).
+    \item \textbf{HCI \& Retrieval Metrics:} Mean ``Time-to-Content'' (TTC) in seconds, normalized trajectory length (number of seek actions), and Frustration Index (ratio of abandoned queries).
+\end{itemize}
+
+\section{Conclusion}
+The ISVS proposal defines a comprehensive protocol for non-linear media navigation. By acknowledging the probabilistic nature of semantic relevance and implementing a robust, tiered architecture, the system enables efficient retrieval within massive, semi-structured data streams. It transitions the seek bar from a passive temporal tool into an active, intent-driven interface \parencite{reddy2025videocolbertcontextualizedlateinteraction,qu2025doesvisionlanguagemodellost,particlefilters,rocchio}.
+
+% --- REFERENCES ---
+\printbibliography[title={References}]
+
+% --- APPENDICES ---
+\clearpage
+\appendix % This changes section numbering to A, B, C...
+\section{Edge Inference \& Resource Arbitration}
+\textbf{Scope:} Client-side model execution and hardware abstraction.
+
+\subsection{Execution Runtime}
+Inference is managed via \textbf{ONNX Runtime Web} utilizing the \textbf{WebGPU} backend for parallel execution. The system employs a \textbf{Sharded Weight Architecture}:
+\begin{itemize}
+    \item \textbf{Backbone (Feature Extractor):} Loaded immediately ($\sim 15\text{MB}$).
+    \item \textbf{Task Heads (Classifiers):} Lazy-loaded based on Level 1 signal entropy (e.g., high audio entropy triggers the download of the Audio Classification Head).
+\end{itemize}
+
+\subsection{Concurrency Control (Token Bucket)}
+To prevent UI freezing, the Level 2 worker thread operates under a \textbf{Token Bucket} rate limiter.
+\begin{itemize}
+    \item \textbf{Bucket Capacity ($B$):} Max burst inference operations (e.g., 5 frames).
+    \item \textbf{Refill Rate ($R$):} Tokens added per second, dynamically scaled by the device's thermal state and battery level.
+    \item \textbf{Logic:} Let inference task $T_i$ (e.g., Object Detection \parencite{wang2024yolov10realtimeendtoendobject} vs. ActionFormer \parencite{zhang2022actionformerlocalizingmomentsactions} temporal pass) require a specific computation cost of $c_i$ tokens. If $c_i > \text{Tokens}$ available in the bucket, task $T_i$ is dropped and the frame is skipped. Indexing latency is actively sacrificed to maintain a strict $60\text{Hz}$ UI rendering loop.
+\end{itemize}
+
+\subsection{Storage Quota}
+Model weights and the computed Semantic Graph are stored in \textbf{IndexedDB}. An \textbf{LRU (Least Recently Used)} eviction policy manages the storage quota (typically clamped at $10\%$ of available disk space or $500\text{MB}$).
+
+\subsection{Salience-Driven Mixed-Precision Quantization}
+
+To execute Large Vision-Language Models (e.g., Qwen3.5 SVLMs) within the browser memory quota, ISVS implements a Salience-Weighted Quantizer \parencite{qwen35,huang2025slimllmsaliencedrivenmixedprecisionquantization,yan2026d2quantaccuratelowbitposttraining}. 
+
+Weights are grouped $g$ and assigned varying bit-widths $b_g \in \{2,4,8\}$ based on a salience metric $S(g)$ (e.g., activation sensitivity or gradient magnitude). Uniform quantization within a group is defined as $\hat{w}_g = \text{round}(w_g / \Delta_g^*)\Delta_g^*$, where the optimal scaling factor $\Delta_g^*$ is derived via salience-weighted calibration:
+
+\begin{equation} \label{eq:salience}
+\Delta_g^* = \arg\min_{\Delta} \sum_{w \in g} S(w)\abs{w - Q(w;\Delta)}^2
+\end{equation}
+
+This ensures that parameters critical to semantic representation retain higher precision. In practice, this yields about $6\times$ memory compression with negligible degradation in intent-estimation accuracy.
+
+\section{Adaptive Graph Topology}
+\textbf{Scope:} Derivation of dynamic connectivity thresholds.
+
+\subsection{Distribution Modeling}
+A fixed similarity threshold $\theta$ is invalid across diverse media. Upon indexing, the system computes a reservoir sample of pairwise Cosine Similarities to model the asset's specific distribution $D_{\text{sim}} \sim \mathcal{N}(\mu_{\text{sim}}, \sigma_{\text{sim}})$.
+
+\subsection{Adaptive Thresholding}
+The connection threshold $\theta$ is dynamic:
+\begin{equation}
+\label{eq:adaptive-theta}
+\theta = \mu_{\text{sim}} + k \cdot \sigma_{\text{sim}}
+\end{equation}
+where $k$ is a sparsity hyperparameter (typically $k=2.5$). This ensures that a video with low variance (e.g., a lecture) does not degenerate into a fully connected graph.
+
+\subsection{Hyperbolic Edge Weighting and Distance}
+Standard vector addition and Euclidean distance metrics are invalid in hyperbolic geometry. Nodes are embedded in the Poincar\'{e} ball $\mathbb{B}^d = \{\vect{x} \in \mathbb{R}^d : \norm{\vect{x}} < 1\}$. The geodesic distance between two semantic nodes $\vect{x}, \vect{y}$ is defined as:
+
+\begin{equation} \label{eq:poincare}
+d_{\mathbb{B}^d}(\vect{x},\vect{y}) = \arcosh\left(1 + 2 \frac{\norm{\vect{x}-\vect{y}}^2}{(1-\norm{\vect{x}}^2)(1-\norm{\vect{y}}^2)}\right)
+\end{equation}
+
+Semantic edges $E_s(\vect{x},\vect{y})$ are established when $d_{\mathbb{B}^d}(\vect{x},\vect{y})$ falls below the adaptive threshold $\theta$. Graph message passing and vector interpolation require projecting node features into the Euclidean tangent space via the logarithmic map $\log_{\vect{x}}^c(\cdot)$, performing the operation, and projecting back to the hyperbolic manifold via the exponential map $\exp_{\vect{x}}^c(\cdot)$ \parencite{NEURIPS2019_0415740e}.
+
+\section{Stochastic State Estimation (Particle Filter Mechanics)}
+\textbf{Scope:} The mathematical definition of the user intent tracking system.
+
+\subsection{Motion Model (Prediction Step)}
+In the absence of interaction, the user's target $x$ drifts forward. We model this as a Constant Velocity model with diffusion noise \parencite{particlefilters}.
+\begin{equation}
+\label{eq:pf-motion}
+x_t^{(i)} = x_{t-1}^{(i)} + v_{\text{playback}} \cdot \Delta t + \eta_t
+\end{equation}
+\begin{equation}
+\label{eq:pf-diffusion}
+\eta_t \sim \mathcal{N}(0, \sigma^2_{\text{diffusion}})
+\end{equation}
+The diffusion term $\sigma^2_{\text{diffusion}}$ increases linearly with dwell time, widening the uncertainty window the longer the user watches without seeking.
+Here, $v_{\text{playback}} \equiv \frac{dt}{d\tau}$ is the temporal derivative of media time with respect to wall-clock time $\tau$, which makes the motion model explicit for arbitrary playback rates.
+
+\subsection{Observation Model (Correction Step)}
+When an observation $z_t$ (Query) occurs, particle weights are updated based on the Contextualized Late Interaction score $S_{\text{obs}}$ derived in Appendix C.4 (Equation~\ref{eq:mms_final}):
+\begin{equation} \label{eq:observation}
+w_t^{(i)} \propto \exp\left(-\frac{(1 - S_{\text{obs}}(\vect{Q}, V(x_t^{(i)})))^2}{2\sigma_{\text{obs}}^2}\right)
+\end{equation}
+Weights are subsequently normalized such that $\sum_{i=1}^{N} \tilde{w}_t^{(i)} = 1$.
+
+\subsection{Resampling Criterion}
+To avoid particle degeneracy, resampling (Sequential Importance Resampling) is triggered only
+when the \textbf{Effective Sample Size (ESS)} drops below $N/2$:
+
+\begin{equation} \label{eq:ess}
+\text{ESS} = \frac{1}{\sum_{i=1}^N (\tilde{w}_t^{(i)})^2}
+\end{equation}
+
+\subsection{Multimodal Contextualized Late Interaction}
+The observation likelihood $P(z_t \mid x_t^{(i)})$ relies on the interaction between the query embedding $\vect{Q}$ and the media sequence $V$. ISVS utilizes a \textbf{Multimodal Mean-Max Similarity (MMS)} operator to evaluate fine-grained alignment across text, spatial video, and acoustic tokens.
+
+Let $\vect{q}_j$ be the embedding of the $j$-th query token, $\vect{f}_i$ be the $i$-th frame-level visual token, and $\vect{a}_k$ be the $k$-th acoustic token from the Audio Spectrogram Transformer (AST). The spatial visual interaction is defined as:
+
+\begin{equation} \label{eq:mms_f}
+\text{MMS}_V(\vect{Q},V) = \frac{1}{M} \sum_{j=1}^{M} \max_i \left( \vect{q}_j \cdot \vect{f}_i \right)
+\end{equation}
+
+Similarly, the acoustic interaction is defined as:
+
+\begin{equation} \label{eq:mms_a}
+\text{MMS}_A(\vect{Q},V) = \frac{1}{M} \sum_{j=1}^{M} \max_k \left( \vect{q}_j \cdot \vect{a}_k \right)
+\end{equation}
+
+The final observation score dynamically weights these late-interaction streams based on the relative Necessary Sampling Density (NSD) of the modalities (as defined in Equation~\ref{eq:nsd}). Let $\text{NSD}_V$ and $\text{NSD}_A$ denote the predicted sampling densities for the visual and acoustic streams, respectively. The multimodal fusion gate $g$ is defined as:
+
+\begin{equation} \label{eq:nsd_gate}
+g(\text{NSD}) = \frac{\text{NSD}_V}{\text{NSD}_V + \text{NSD}_A + \epsilon}
+\end{equation}
+
+The unified observation score is:
+
+\begin{equation} \label{eq:mms_final}
+S_{\text{obs}}(\vect{Q}, V) = g(\text{NSD}) \cdot \text{MMS}_V(\vect{Q},V) + (1 - g(\text{NSD})) \cdot \text{MMS}_A(\vect{Q},V)
+\end{equation}
+
+\section{Narrative Integrity \& Spoiler Guard Protocol}
+\label{app:spoiler-guard-protocol}
+\textbf{Scope:} Handling causality, narrative dependency, and preventing non-linear jumps that violate information structure.
+
+\subsection{Definition of a Spoiler}
+Mathematically, a spoiler is a traversal from Node $A$ to Node $B$ where:
+\begin{enumerate}
+    \item $t(B) > t(A)$ (Forward jump).
+    \item The \textbf{Information Gain} $IG(B|A)$ is maximal (resolves uncertainty).
+    \item There exists a path $A \to \dots \to C \to \dots \to B$ where Node $C$ contains a \textbf{Causal Precondition} that has not been visited.
+\end{enumerate}
+
+\subsection{Entity State Tracking (EST)}
+The Level 3 indexer identifies persistent entities $E$ and assigns them a discrete state vector $S_E$ based on visual features (e.g., Car: [Clean] vs [Damaged]).
+\begin{itemize}
+    \item \textbf{Irreversible Transitions:} A transition $S_{\text{Clean}} \to S_{\text{Damaged}}$ is marked as irreversible (Entropy increases).
+    \item \textbf{Dependency Edge:} If Node $C$ depicts the transition event (The Crash), then any Node $B$ showing $S_{\text{Damaged}}$ has a hard dependency on $C$.
+\end{itemize}
+
+\subsection{The Spoiler Guard Logic}
+When the user attempts to traverse a Semantic Edge $E_s(A, B)$:
+\begin{equation}
+\label{eq:spoiler-blocked}
+\text{Blocked}(A, B) = \exists C \in \text{Dependencies}(B) \text{ s.t. } \text{Visited}(C) = \text{False}
+\end{equation}
+The state $\text{Visited}(C)$ evaluates to True if and only if the playback playhead resides within the temporal bounds of node $C$ at $1\times$ playback speed for a cumulative duration exceeding the Minimum Dwell Threshold ($t_{\text{dwell}} > 2\text{s}$).
+\begin{itemize}
+    \item \textbf{UI Manifestation:} If Blocked, the ``Ghost Cursor'' turns grey, and the system prompts: \texttt{\textquotedblleft This segment depends on unwatched events at [Timestamp C]. Jump there first?\textquotedblright}
+\end{itemize}
+
+\subsection{Narrative Arc Detection}
+For content without clear object states, we analyze the \textbf{Audio Sentiment Arc}. A sudden sentiment inversion (Positive $\to$ Negative) often denotes a plot twist. High-magnitude sentiment shifts are flagged as \textbf{Critical Nodes} requiring sequential access.
+
+\section{Memory Arbitration \& Threading Model}
+\textbf{Scope:} Managing client resources for heavy media data.
+
+\subsection{Ring Buffer Logic (Live Streams)}
+The Level 1 signal buffer operates as a \textbf{Priority-Eviction Queue}.
+\begin{itemize}
+    \item \textbf{Retention Policy:} Keyframes (I-frames) and High-Saliency segments (High $Z_{\text{robust}}$) are pinned in RAM.
+    \item \textbf{Eviction Policy:} Low-entropy segments (static scenes) and B-frames are evicted first. This maintains a ``Semantic Skeleton'' of the stream history while discarding redundant data.
+\end{itemize}
+
+\subsection{Spatial Locality Caching}
+The Semantic Graph is too large to hold in memory for long videos.
+\begin{itemize}
+    \item \textbf{Fetch Strategy:} The client loads the subgraph centered at $t_{\text{playhead}}$ with radius $R$ (e.g., $\pm 10$ minutes semantic distance).
+    \item \textbf{Prefetching:} As the particle filter distribution shifts, subgraphs in high-probability regions are pre-fetched.
+\end{itemize}
+
+\subsection{Isolation}
+\begin{itemize}
+    \item \textbf{Worker A:} Signal Processing (Level 1).
+    \item \textbf{Worker B:} Inference (Level 2) + WebGPU context.
+    \item \textbf{Main Thread:} UI Rendering + Density Map Visualization.
+    \item \textbf{Communication:} Zero-copy transfer via \texttt{SharedArrayBuffer}, strictly requiring the host application to enforce Cross-Origin Isolation (COOP/COEP headers) to mitigate Spectre-class side-channel attacks.
+\end{itemize}
+
+\section{Differential Privacy \& Security}
+\textbf{Scope:} Protecting user intent data.
+
+\subsection{Local Differential Privacy (LDP)}
+\label{app:ldp}
+Seek timestamps are never reported raw. We use the \textbf{Laplace Mechanism}.
+\begin{equation}
+\label{eq:ldp-laplace}
+t_{\text{reported}} = t_{\text{true}} + \mathcal{L}\left(0, \frac{\Delta T}{\epsilon}\right)
+\end{equation}
+where $\Delta T$ is the sensitivity (maximum time jump) and $\epsilon$ is the privacy budget.
+
+\subsection{Randomized Response for Query Logs}
+For textual queries, the client employs \textbf{Randomized Response}:
+\begin{itemize}
+    \item Flip a coin.
+    \item \textbf{Heads:} Send true query embedding.
+    \item \textbf{Tails:} Send a random noise embedding.
+    \item The server aggregates vectors to find global trends but cannot attribute specific intent to a specific user with confidence $> 50\%$.
+\end{itemize}
+
+\subsection{Prompt Injection Defense}
+The system uses \textbf{Vector-Only Interfaces}. The text query is converted to an embedding on the client (Tier 1.5). The server accepts \textit{only} numeric vectors, making string-based injection attacks against server-side logic impossible.
+
+\end{document}
